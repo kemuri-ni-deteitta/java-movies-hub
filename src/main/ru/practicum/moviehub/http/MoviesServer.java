@@ -19,7 +19,7 @@ public class MoviesServer {
      * на указанном порту.
      *
      * @param store хранилище фильмов
-     * @param port порт HTTP-сервера
+     * @param port  порт HTTP-сервера
      * @throws UncheckedIOException если не удалось создать сервер
      */
     public MoviesServer(MoviesStore store, int port) {
@@ -28,11 +28,16 @@ public class MoviesServer {
                     new InetSocketAddress("localhost", port),
                     0
             );
+
+
         } catch (IOException e) {
             throw new UncheckedIOException(
                     "Не удалось создать HTTP-сервер", e
             );
         }
+
+        server.createContext("/movies", new MoviesHandler());
+
     }
 
     public void start() {
