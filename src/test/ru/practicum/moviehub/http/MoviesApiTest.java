@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import ru.practicum.moviehub.store.MoviesStore;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,9 +23,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 public class MoviesApiTest {
 
+    private static final String BASE_URL = "http://localhost:8080";
+
+    private static MoviesServer server;
+    private static HttpClient client;
+
     @BeforeAll
     static void beforeAll() {
+        server = new MoviesServer(new MoviesStore(), 8080);
+        server.start();
 
+        client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(2))
+                .build();
     }
 
     @BeforeEach
@@ -34,17 +45,19 @@ public class MoviesApiTest {
 
     @AfterAll
     static void afterAll() {
+        if (server != null) {
+            server.stop();
+        }
 
+        if (client != null) {
+            client.close();
+        }
     }
 
     @Test
     void getMovies_whenEmpty_returnsEmptyArray() throws Exception {
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(2))
-                .build();
-
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:8080/movies"))
+                .uri(URI.create(BASE_URL + "/movies"))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();
