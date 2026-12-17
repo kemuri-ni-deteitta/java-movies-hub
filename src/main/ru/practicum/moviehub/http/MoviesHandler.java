@@ -1,24 +1,57 @@
 package ru.practicum.moviehub.http;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
+import ru.practicum.moviehub.model.Movie;
+import ru.practicum.moviehub.store.MoviesStore;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Обрабатывает HTTP-запросы к коллекции фильмов.
  */
 public class MoviesHandler extends BaseHttpHandler {
 
+    private final MoviesStore store;
+    private final Gson gson = new Gson();
+
+    public MoviesHandler(MoviesStore store) {
+        this.store = store;
+    }
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        if (!"GET".equals(exchange.getRequestMethod())) {
-            exchange.getResponseHeaders().set("Allow", "GET");
-            exchange.sendResponseHeaders(405, -1);
-            exchange.close();
-            return;
+        switch (exchange.getRequestMethod()) {
+            case "GET" -> sendJson(exchange, 200, "[]");
+            case "POST" -> handlePost(exchange);
+            default -> {
+                exchange.getResponseHeaders().set("Allow", "GET, POST");
+                exchange.sendResponseHeaders(405, -1);
+                exchange.close();
+            }
+        }
+    }
+
+    private void handlePost(HttpExchange exchange) throws IOException {
+        String requestBody;
+
+        try (InputStream inputStream = exchange.getRequestBody()) {
+            requestBody = new String(
+                    inputStream.readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
         }
 
-        // Временный ответ до подключения хранилища фильмов.
-        sendJson(exchange, 200, "[]");
+        JsonObject request = gson.fromJson(requestBody, JsonObject.class);
+
+        String title = request.get("title").getAsString();
+        int year = request.get("year").getAsInt();
+
+        Movie movie = store.add(title, year);
+
+        sendJson(exchange, 201, gson.toJson(movie));
     }
 }

@@ -28,16 +28,13 @@ public class MoviesServer {
                     new InetSocketAddress("localhost", port),
                     0
             );
-
-
         } catch (IOException e) {
             throw new UncheckedIOException(
                     "Не удалось создать HTTP-сервер", e
             );
         }
 
-        server.createContext("/movies", new MoviesHandler());
-
+        server.createContext("/movies", new MoviesHandler(store));
     }
 
     public void start() {

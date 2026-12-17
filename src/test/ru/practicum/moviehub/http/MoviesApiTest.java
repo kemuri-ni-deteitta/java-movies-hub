@@ -13,6 +13,12 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -33,9 +39,7 @@ public class MoviesApiTest {
         server = new MoviesServer(new MoviesStore(), 8080);
         server.start();
 
-        client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(2))
-                .build();
+        client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     }
 
     @BeforeEach
@@ -56,28 +60,44 @@ public class MoviesApiTest {
 
     @Test
     void getMovies_whenEmpty_returnsEmptyArray() throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/movies"))
-                .timeout(Duration.ofSeconds(5))
-                .GET()
-                .build();
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).GET().build();
 
-        HttpResponse<String> response = client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
-        );
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
-        assertEquals(200, response.statusCode(),
-                "GET /movies должен возвращать статус 200");
+        assertEquals(200, response.statusCode(), "GET /movies должен возвращать статус 200");
 
-        String contentType = response.headers()
-                .firstValue("Content-Type")
-                .orElse("");
+        String contentType = response.headers().firstValue("Content-Type").orElse("");
 
-        assertEquals("application/json; charset=UTF-8", contentType,
-                "Ответ должен содержать корректный Content-Type");
+        assertEquals("application/json; charset=UTF-8", contentType, "Ответ должен содержать корректный Content-Type");
 
-        assertEquals("[]", response.body().trim(),
-                "При пустом хранилище ожидается пустой JSON-массив");
+        assertEquals("[]", response.body().trim(), "При пустом хранилище ожидается пустой JSON-массив");
     }
+
+    @Test
+    void postMovies_whenValidMovie_returnsCreatedMovie() throws Exception {
+        String requestBody = """
+                {
+                    "title": "Интерстеллар",
+                    "year": 2014
+                }
+                """;
+
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(requestBody)).build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+        assertEquals(201, response.statusCode(), "POST /movies должен возвращать статус 201");
+
+        assertEquals("application/json; charset=UTF-8", response.headers().firstValue("Content-Type").orElse(""));
+
+        JsonObject movie = JsonParser.parseString(response.body()).getAsJsonObject();
+
+        assertNotNull(movie.get("id"), "Созданный фильм должен содержать ID");
+
+        assertTrue(movie.get("id").isJsonPrimitive() && movie.get("id").getAsJsonPrimitive().isNumber(), "ID фильма должен быть числом");
+
+        assertEquals("Интерстеллар", movie.get("title").getAsString());
+        assertEquals(2014, movie.get("year").getAsInt());
+    }
+
 }
