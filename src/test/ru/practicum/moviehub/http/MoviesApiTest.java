@@ -80,22 +80,7 @@ public class MoviesApiTest {
 
     @Test
     void postMovies_whenValidMovie_returnsCreatedMovie() throws Exception {
-        String requestBody = """
-                {
-                    "title": "Интерстеллар",
-                    "year": 2014
-                }
-                """;
-
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(requestBody)).build();
-
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-
-        assertEquals(201, response.statusCode(), "POST /movies должен возвращать статус 201");
-
-        assertEquals("application/json; charset=UTF-8", response.headers().firstValue("Content-Type").orElse(""));
-
-        JsonObject movie = JsonParser.parseString(response.body()).getAsJsonObject();
+        JsonObject movie = postMovie("Интерстеллар", 2014);
 
         assertNotNull(movie.get("id"), "Созданный фильм должен содержать ID");
 
@@ -136,7 +121,9 @@ public class MoviesApiTest {
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
-        assertEquals(201, response.statusCode());
+        assertEquals(201, response.statusCode(), "POST /movies должен возвращать статус 201");
+
+        assertEquals("application/json; charset=UTF-8", response.headers().firstValue("Content-Type").orElse(""));
 
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
