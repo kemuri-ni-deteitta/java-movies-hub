@@ -25,7 +25,7 @@ public class MoviesHandler extends BaseHttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         switch (exchange.getRequestMethod()) {
-            case "GET" -> sendJson(exchange, 200, "[]");
+            case "GET" -> sendJson(exchange, 200, gson.toJson(store.getAll()));
             case "POST" -> handlePost(exchange);
             default -> {
                 exchange.getResponseHeaders().set("Allow", "GET, POST");

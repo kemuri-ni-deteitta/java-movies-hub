@@ -4,6 +4,7 @@ import ru.practicum.moviehub.model.Movie;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 
 /**
  * Хранит фильмы в оперативной памяти и присваивает
@@ -25,6 +26,16 @@ public class MoviesStore {
 
         return movie;
     }
+
+    /**
+     * Возвращает неизменяемый снимок текущей коллекции фильмов.
+     *
+     * @return список сохранённых фильмов без гарантии порядка
+     */
+    public List<Movie> getAll() {
+        return List.copyOf(movies.values());
+    }
+
 
     /**
      * Очищает хранилище и сбрасывает счётчик идентификаторов.
