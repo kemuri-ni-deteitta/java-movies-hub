@@ -15,6 +15,7 @@ import java.time.Duration;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonArray;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,9 +44,7 @@ public class MoviesApiTest {
         server = new MoviesServer(store, 8080);
         server.start();
 
-        client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(2))
-                .build();
+        client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     }
 
     @BeforeEach
@@ -105,5 +104,42 @@ public class MoviesApiTest {
         assertEquals("Интерстеллар", movie.get("title").getAsString());
         assertEquals(2014, movie.get("year").getAsInt());
     }
+
+    @Test
+    void getMovies_whenNotEmpty_returnsMovies() throws Exception {
+        JsonObject firstMovie = postMovie("Интерстеллар", 2014);
+        JsonObject secondMovie = postMovie("Начало", 2010);
+
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).GET().build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+        assertEquals(200, response.statusCode());
+
+        assertEquals("application/json; charset=UTF-8", response.headers().firstValue("Content-Type").orElse(""));
+
+        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
+
+        assertEquals(2, movies.size(), "Хранилище должно содержать два фильма");
+
+        assertTrue(movies.contains(firstMovie));
+        assertTrue(movies.contains(secondMovie));
+    }
+
+
+    private JsonObject postMovie(String title, int year) throws Exception {
+        JsonObject requestBody = new JsonObject();
+        requestBody.addProperty("title", title);
+        requestBody.addProperty("year", year);
+
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(requestBody.toString())).build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+        assertEquals(201, response.statusCode());
+
+        return JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
 
 }
