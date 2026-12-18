@@ -33,18 +33,24 @@ public class MoviesApiTest {
 
     private static MoviesServer server;
     private static HttpClient client;
+    private static MoviesStore store;
+
 
     @BeforeAll
     static void beforeAll() {
-        server = new MoviesServer(new MoviesStore(), 8080);
+        store = new MoviesStore();
+
+        server = new MoviesServer(store, 8080);
         server.start();
 
-        client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(2))
+                .build();
     }
 
     @BeforeEach
     void beforeEach() {
-
+        store.clear();
     }
 
     @AfterAll

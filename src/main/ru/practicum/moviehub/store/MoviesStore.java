@@ -25,4 +25,13 @@ public class MoviesStore {
 
         return movie;
     }
+
+    /**
+     * Очищает хранилище и сбрасывает счётчик идентификаторов.
+     */
+    public void clear() {
+        movies.clear();
+        nextId = 1;
+    }
+
 }
