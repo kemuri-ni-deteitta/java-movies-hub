@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpExchange;
 import ru.practicum.moviehub.model.Movie;
 import ru.practicum.moviehub.store.MoviesStore;
 import ru.practicum.moviehub.api.ErrorResponse;
+import ru.practicum.moviehub.api.ApiErrorType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,6 @@ import java.nio.charset.StandardCharsets;
 public class MoviesHandler extends BaseHttpHandler {
 
     private final MoviesStore store;
-    private final Gson gson = new Gson();
 
     public MoviesHandler(MoviesStore store) {
         this.store = store;
@@ -42,7 +42,10 @@ public class MoviesHandler extends BaseHttpHandler {
         String requestBody;
 
         try (InputStream inputStream = exchange.getRequestBody()) {
-            requestBody = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+            requestBody = new String(
+                    inputStream.readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
         }
 
         JsonObject request = gson.fromJson(requestBody, JsonObject.class);
@@ -57,12 +60,9 @@ public class MoviesHandler extends BaseHttpHandler {
         }
 
         if (!errors.isEmpty()) {
-            ErrorResponse error = new ErrorResponse("Ошибка валидации", errors);
-
-            sendJson(exchange, 422, gson.toJson(error));
+            sendError(exchange, ApiErrorType.VALIDATION_ERROR, errors);
             return;
         }
-
 
         Movie movie = store.add(title, year);
 

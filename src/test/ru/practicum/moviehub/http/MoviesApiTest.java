@@ -12,6 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Year;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -104,21 +105,42 @@ public class MoviesApiTest {
 
     @Test
     void postMovies_whenTitleIsEmpty_returnsUnprocessableEntity() throws Exception {
-        HttpResponse<String> response = sendPostMovie("", 2014);
+        assertValidationError(sendPostMovie("", 2014));
+    }
 
-        assertEquals(422, response.statusCode());
-        assertJsonContentType(response);
+    @Test
+    void postMovies_whenTitleIsTooLong_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPostMovie("A".repeat(101), 2014));
+    }
 
-        JsonObject error = JsonParser.parseString(response.body()).getAsJsonObject();
+    @Test
+    void postMovies_whenYearIsTooEarly_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPostMovie("Интерстеллар", 1887));
+    }
 
-        assertNotNull(error.get("error"));
+    @Test
+    void postMovies_whenYearIsTooLate_returnsUnprocessableEntity() throws Exception {
+        int invalidYear = Year.now().getValue() + 2;
 
-        JsonArray details = error.getAsJsonArray("details");
+        assertValidationError(sendPostMovie("Интерстеллар", invalidYear));
+    }
 
-        assertNotNull(details);
-        assertTrue(details.size() > 0);
+    @Test
+    void postMovies_whenContentTypeIsInvalid_returnsUnsupportedMediaType() throws Exception {
+        HttpResponse<String> response = sendPost("""
+                {"title":"Интерстеллар","year":2014}
+                """, "text/plain");
 
-        assertTrue(store.getAll().isEmpty(), "Некорректный фильм не должен сохраняться в хранилище");
+        assertErrorResponse(response, 415);
+        assertTrue(store.getAll().isEmpty());
+    }
+
+    @Test
+    void postMovies_whenJsonIsInvalid_returnsBadRequest() throws Exception {
+        HttpResponse<String> response = sendPost("{\"title\":\"Интерстеллар\"", "application/json");
+
+        assertErrorResponse(response, 400);
+        assertTrue(store.getAll().isEmpty());
     }
 
 
@@ -146,10 +168,35 @@ public class MoviesApiTest {
         requestBody.addProperty("title", title);
         requestBody.addProperty("year", year);
 
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(requestBody.toString())).build();
+        return sendPost(requestBody.toString(), "application/json");
+    }
+
+
+    private HttpResponse<String> sendPost(String body, String contentType) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).header("Content-Type", contentType).POST(HttpRequest.BodyPublishers.ofString(body)).build();
 
         return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
+    private JsonObject assertErrorResponse(HttpResponse<String> response, int expectedStatus) {
+        assertEquals(expectedStatus, response.statusCode());
+        assertJsonContentType(response);
+
+        JsonObject error = JsonParser.parseString(response.body()).getAsJsonObject();
+
+        assertNotNull(error.get("error"));
+
+        return error;
+    }
+
+    private void assertValidationError(HttpResponse<String> response) {
+        JsonObject error = assertErrorResponse(response, 422);
+
+        JsonArray details = error.getAsJsonArray("details");
+
+        assertNotNull(details);
+        assertTrue(details.size() > 0);
+        assertTrue(store.getAll().isEmpty());
+    }
 
 }

@@ -12,6 +12,6 @@ public final class ErrorResponse {
 
     public ErrorResponse(String error, List<String> details) {
         this.error = error;
-        this.details = List.copyOf(details);
+        this.details = details.isEmpty() ? null : List.copyOf(details);
     }
 }
