@@ -10,6 +10,8 @@ import java.util.List;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.net.URLDecoder;
+import java.util.Optional;
 
 /**
  * Общая основа HTTP-обработчиков, обеспечивающая
@@ -84,5 +86,40 @@ public abstract class BaseHttpHandler implements HttpHandler {
         sendError(exchange, type, List.of());
     }
 
+    /**
+     * Извлекает значение указанного query-параметра из URI запроса.
+     *
+     * @param exchange      текущий HTTP-обмен
+     * @param parameterName название параметра
+     * @return значение параметра или пустой Optional при его отсутствии
+     * @throws IllegalArgumentException при повторном указании параметра
+     *                                  или отсутствии его значения
+     */
+    protected Optional<String> readQueryParameter(HttpExchange exchange, String parameterName) {
+        String query = exchange.getRequestURI().getRawQuery();
+
+        if (query == null || query.isEmpty()) {
+            return Optional.empty();
+        }
+
+        String result = null;
+
+        for (String parameter : query.split("&")) {
+            String[] parts = parameter.split("=", 2);
+            String name = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
+
+            if (!name.equals(parameterName)) {
+                continue;
+            }
+
+            if (result != null || parts.length != 2) {
+                throw new IllegalArgumentException("Некорректный параметр " + parameterName);
+            }
+
+            result = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
+        }
+
+        return Optional.ofNullable(result);
+    }
 
 }

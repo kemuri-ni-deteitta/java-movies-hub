@@ -223,40 +223,7 @@ public class MoviesHandler extends BaseHttpHandler {
         return errors;
     }
 
-    /**
-     * Извлекает год выпуска из параметров URI.
-     *
-     * @param exchange текущий HTTP-обмен
-     * @return значение года или пустой Optional при отсутствии параметра
-     * @throws IllegalArgumentException при некорректном значении
-     *                                  или повторном указании параметра year
-     */
     private Optional<Integer> readYearParameter(HttpExchange exchange) {
-        String query = exchange.getRequestURI().getRawQuery();
-
-        if (query == null) {
-            return Optional.empty();
-        }
-
-        Integer year = null;
-
-        for (String parameter : query.split("&")) {
-            String[] parts = parameter.split("=", 2);
-            String name = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
-
-            if (!name.equals("year")) {
-                continue;
-            }
-
-            if (year != null || parts.length != 2) {
-                throw new IllegalArgumentException("Некорректный параметр year");
-            }
-
-            String value = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
-            year = Integer.parseInt(value);
-        }
-
-        return Optional.ofNullable(year);
+        return readQueryParameter(exchange, "year").map(Integer::parseInt);
     }
-
 }
