@@ -2,25 +2,17 @@ package ru.practicum.moviehub.http;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonSyntaxException;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
-import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
 import ru.practicum.moviehub.model.Movie;
 import ru.practicum.moviehub.store.MoviesStore;
-import ru.practicum.moviehub.api.ErrorResponse;
 import ru.practicum.moviehub.api.ApiErrorType;
 
-import java.io.StringReader;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import java.net.URLDecoder;
 
 /**
  * Обрабатывает HTTP-запросы к коллекции фильмов.
@@ -148,34 +140,6 @@ public class MoviesHandler extends BaseHttpHandler {
         sendJson(exchange, 201, gson.toJson(movie));
     }
 
-    private boolean isJsonRequest(HttpExchange exchange) {
-        String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
-
-        return contentType != null && contentType.split(";", 2)[0].trim().equalsIgnoreCase("application/json");
-    }
-
-    private JsonObject readJsonObject(HttpExchange exchange) throws IOException {
-        String requestBody;
-
-        try (InputStream inputStream = exchange.getRequestBody()) {
-            requestBody = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-        }
-
-        try (JsonReader reader = new JsonReader(new StringReader(requestBody))) {
-            reader.setLenient(false);
-
-            JsonElement element = gson.getAdapter(JsonElement.class).read(reader);
-
-            if (element == null || !element.isJsonObject() || reader.peek() != JsonToken.END_DOCUMENT) {
-                throw new JsonSyntaxException("Ожидается один JSON-объект");
-            }
-
-            return element.getAsJsonObject();
-
-        } catch (IOException | IllegalStateException e) {
-            throw new JsonSyntaxException("Некорректный JSON", e);
-        }
-    }
 
     private void validateTitle(JsonElement title, List<String> errors) {
         if (title == null || !title.isJsonPrimitive() || !title.getAsJsonPrimitive().isString()) {

@@ -5,6 +5,11 @@ import com.sun.net.httpserver.HttpHandler;
 import com.google.gson.Gson;
 import ru.practicum.moviehub.api.ApiErrorType;
 import ru.practicum.moviehub.api.ErrorResponse;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 
 import java.util.List;
 import java.io.IOException;
@@ -12,10 +17,13 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.net.URLDecoder;
 import java.util.Optional;
+import java.io.InputStream;
+import java.io.StringReader;
 
 /**
  * Общая основа HTTP-обработчиков, обеспечивающая
- * единообразное формирование ответов API.
+ * обработку входящих запросов и единообразное
+ * формирование ответов API.
  */
 public abstract class BaseHttpHandler implements HttpHandler {
 
@@ -120,6 +128,51 @@ public abstract class BaseHttpHandler implements HttpHandler {
         }
 
         return Optional.ofNullable(result);
+    }
+
+    /**
+     * Проверяет, соответствует ли тип содержимого запроса application/json.
+     *
+     * @param exchange текущий HTTP-обмен
+     * @return {@code true}, если запрос содержит заголовок
+     * Content-Type с типом application/json
+     */
+    protected boolean isJsonRequest(HttpExchange exchange) {
+        String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+
+        return contentType != null && contentType.split(";", 2)[0].trim().equalsIgnoreCase("application/json");
+    }
+
+    /**
+     * Читает тело запроса и преобразует его в JSON-объект.
+     *
+     * @param exchange текущий HTTP-обмен
+     * @return JSON-объект, полученный из тела запроса
+     * @throws IOException         при ошибке чтения тела запроса
+     * @throws JsonSyntaxException если тело запроса не является
+     *                             корректным JSON-объектом
+     */
+    protected JsonObject readJsonObject(HttpExchange exchange) throws IOException {
+        String requestBody;
+
+        try (InputStream inputStream = exchange.getRequestBody()) {
+            requestBody = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        try (JsonReader reader = new JsonReader(new StringReader(requestBody))) {
+            reader.setLenient(false);
+
+            JsonElement element = gson.getAdapter(JsonElement.class).read(reader);
+
+            if (element == null || !element.isJsonObject() || reader.peek() != JsonToken.END_DOCUMENT) {
+                throw new JsonSyntaxException("Ожидается один JSON-объект");
+            }
+
+            return element.getAsJsonObject();
+
+        } catch (IOException | IllegalStateException e) {
+            throw new JsonSyntaxException("Некорректный JSON", e);
+        }
     }
 
 }
