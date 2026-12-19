@@ -58,6 +58,16 @@ public class MoviesStore {
     }
 
     /**
+     * Возвращает список фильмов за указанный год выпуска.
+     *
+     * @param year год выпуска фильма
+     * @return неизменяемый список фильмов, соответствующих указанному году
+     */
+    public List<Movie> getByYear(int year) {
+        return movies.values().stream().filter(movie -> movie.getYear() == year).toList();
+    }
+
+    /**
      * Очищает хранилище и сбрасывает счётчик идентификаторов.
      */
     public void clear() {

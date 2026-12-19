@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.net.URLDecoder;
 
 /**
  * Обрабатывает HTTP-запросы к коллекции фильмов.
@@ -52,10 +53,25 @@ public class MoviesHandler extends BaseHttpHandler {
 
     private void handleCollection(HttpExchange exchange) throws IOException {
         switch (exchange.getRequestMethod()) {
-            case "GET" -> sendJson(exchange, 200, gson.toJson(store.getAll()));
+            case "GET" -> handleGetMovies(exchange);
             case "POST" -> handlePost(exchange);
             default -> sendMethodNotAllowed(exchange, "GET, POST");
         }
+    }
+
+    private void handleGetMovies(HttpExchange exchange) throws IOException {
+        Optional<Integer> year;
+
+        try {
+            year = readYearParameter(exchange);
+        } catch (IllegalArgumentException e) {
+            sendError(exchange, ApiErrorType.INVALID_YEAR_PARAMETER);
+            return;
+        }
+
+        List<Movie> movies = year.map(store::getByYear).orElseGet(store::getAll);
+
+        sendJson(exchange, 200, gson.toJson(movies));
     }
 
     private void handleMovieById(HttpExchange exchange, String rawId) throws IOException {
@@ -207,5 +223,40 @@ public class MoviesHandler extends BaseHttpHandler {
         return errors;
     }
 
+    /**
+     * Извлекает год выпуска из параметров URI.
+     *
+     * @param exchange текущий HTTP-обмен
+     * @return значение года или пустой Optional при отсутствии параметра
+     * @throws IllegalArgumentException при некорректном значении
+     *                                  или повторном указании параметра year
+     */
+    private Optional<Integer> readYearParameter(HttpExchange exchange) {
+        String query = exchange.getRequestURI().getRawQuery();
+
+        if (query == null) {
+            return Optional.empty();
+        }
+
+        Integer year = null;
+
+        for (String parameter : query.split("&")) {
+            String[] parts = parameter.split("=", 2);
+            String name = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
+
+            if (!name.equals("year")) {
+                continue;
+            }
+
+            if (year != null || parts.length != 2) {
+                throw new IllegalArgumentException("Некорректный параметр year");
+            }
+
+            String value = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
+            year = Integer.parseInt(value);
+        }
+
+        return Optional.ofNullable(year);
+    }
 
 }
