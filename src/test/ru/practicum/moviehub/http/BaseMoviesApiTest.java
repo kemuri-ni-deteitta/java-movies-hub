@@ -43,9 +43,7 @@ public abstract class BaseMoviesApiTest {
         server = new MoviesServer(store, PORT);
         server.start();
 
-        client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(2))
-                .build();
+        client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     }
 
     @BeforeEach
@@ -65,39 +63,28 @@ public abstract class BaseMoviesApiTest {
     }
 
     protected HttpResponse<String> sendGet(String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + path))
-                .timeout(Duration.ofSeconds(5))
-                .GET()
-                .build();
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + path)).timeout(Duration.ofSeconds(5)).GET().build();
 
-        return client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
-        );
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    protected HttpResponse<String> sendDelete(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + path)).timeout(Duration.ofSeconds(5)).DELETE().build();
+
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     protected HttpResponse<String> sendGetMovies() throws Exception {
         return sendGet("/movies");
     }
 
-    protected HttpResponse<String> sendPost(String body, String contentType)
-            throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + "/movies"))
-                .timeout(Duration.ofSeconds(5))
-                .header("Content-Type", contentType)
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
+    protected HttpResponse<String> sendPost(String body, String contentType) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + "/movies")).timeout(Duration.ofSeconds(5)).header("Content-Type", contentType).POST(HttpRequest.BodyPublishers.ofString(body)).build();
 
-        return client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
-        );
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
-    protected HttpResponse<String> sendPostMovie(String title, int year)
-            throws Exception {
+    protected HttpResponse<String> sendPostMovie(String title, int year) throws Exception {
         JsonObject requestBody = new JsonObject();
         requestBody.addProperty("title", title);
         requestBody.addProperty("year", year);
@@ -115,19 +102,14 @@ public abstract class BaseMoviesApiTest {
     }
 
     protected void assertJsonContentType(HttpResponse<String> response) {
-        assertEquals(CT_JSON,
-                response.headers().firstValue("Content-Type").orElse(""));
+        assertEquals(CT_JSON, response.headers().firstValue("Content-Type").orElse(""));
     }
 
-    protected JsonObject assertErrorResponse(
-            HttpResponse<String> response,
-            int expectedStatus
-    ) {
+    protected JsonObject assertErrorResponse(HttpResponse<String> response, int expectedStatus) {
         assertEquals(expectedStatus, response.statusCode());
         assertJsonContentType(response);
 
-        JsonObject error = JsonParser.parseString(response.body())
-                .getAsJsonObject();
+        JsonObject error = JsonParser.parseString(response.body()).getAsJsonObject();
 
         assertNotNull(error.get("error"));
 
@@ -135,7 +117,6 @@ public abstract class BaseMoviesApiTest {
     }
 
     protected void assertStoreEmpty() {
-        assertTrue(store.getAll().isEmpty(),
-                "Хранилище должно оставаться пустым");
+        assertTrue(store.getAll().isEmpty(), "Хранилище должно оставаться пустым");
     }
 }
