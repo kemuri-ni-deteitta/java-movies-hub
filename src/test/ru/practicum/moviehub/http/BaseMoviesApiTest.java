@@ -63,19 +63,21 @@ public abstract class BaseMoviesApiTest {
     }
 
     protected HttpResponse<String> sendGet(String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + path)).timeout(Duration.ofSeconds(5)).GET().build();
-
-        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return sendRequestWithoutBody("GET", path);
     }
 
     protected HttpResponse<String> sendDelete(String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + path)).timeout(Duration.ofSeconds(5)).DELETE().build();
-
-        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return sendRequestWithoutBody("DELETE", path);
     }
 
     protected HttpResponse<String> sendGetMovies() throws Exception {
         return sendGet("/movies");
+    }
+
+    protected HttpResponse<String> sendRequestWithoutBody(String method, String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(BASE_URL + path)).timeout(Duration.ofSeconds(5)).method(method, HttpRequest.BodyPublishers.noBody()).build();
+
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     protected HttpResponse<String> sendPost(String body, String contentType) throws Exception {
