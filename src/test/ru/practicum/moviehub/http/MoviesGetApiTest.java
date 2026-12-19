@@ -22,8 +22,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
         assertEquals(200, response.statusCode());
         assertJsonContentType(response);
 
-        assertEquals("[]", response.body().trim(),
-                "При пустом хранилище ожидается пустой JSON-массив");
+        assertEquals("[]", response.body().trim(), "При пустом хранилище ожидается пустой JSON-массив");
     }
 
     @Test
@@ -36,8 +35,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
         assertEquals(200, response.statusCode());
         assertJsonContentType(response);
 
-        JsonArray movies = JsonParser.parseString(response.body())
-                .getAsJsonArray();
+        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
 
         assertEquals(2, movies.size());
         assertTrue(movies.contains(firstMovie));
@@ -55,8 +53,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
         assertEquals(200, response.statusCode());
         assertJsonContentType(response);
 
-        JsonObject movie = JsonParser.parseString(response.body())
-                .getAsJsonObject();
+        JsonObject movie = JsonParser.parseString(response.body()).getAsJsonObject();
 
         assertEquals(createdMovie, movie);
     }
@@ -74,6 +71,44 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         assertErrorResponse(response, 400);
     }
-    
+
+    @Test
+    void getMovies_whenYearSpecified_returnsFilteredMovies() throws Exception {
+        JsonObject firstMovie = postMovie("Интерстеллар", 2014);
+        JsonObject secondMovie = postMovie("Одержимость", 2014);
+        postMovie("Начало", 2010);
+
+        HttpResponse<String> response = sendGet("/movies?year=2014");
+
+        assertEquals(200, response.statusCode());
+        assertJsonContentType(response);
+
+        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
+
+        assertEquals(2, movies.size());
+        assertTrue(movies.contains(firstMovie));
+        assertTrue(movies.contains(secondMovie));
+    }
+
+    @Test
+    void getMovies_whenYearHasNoMatches_returnsEmptyArray() throws Exception {
+        postMovie("Интерстеллар", 2014);
+
+        HttpResponse<String> response = sendGet("/movies?year=2010");
+
+        assertEquals(200, response.statusCode());
+        assertJsonContentType(response);
+
+        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
+
+        assertEquals(0, movies.size());
+    }
+
+    @Test
+    void getMovies_whenYearIsInvalid_returnsBadRequest() throws Exception {
+        HttpResponse<String> response = sendGet("/movies?year=abc");
+
+        assertErrorResponse(response, 400);
+    }
 
 }
