@@ -47,6 +47,15 @@ public class MoviesStore {
         return Optional.ofNullable(movies.get(id));
     }
 
+    /**
+     * Удаляет фильм по его идентификатору.
+     *
+     * @param id идентификатор фильма
+     * @return {@code true}, если фильм был удалён, иначе {@code false}
+     */
+    public boolean deleteById(int id) {
+        return movies.remove(id) != null;
+    }
 
     /**
      * Очищает хранилище и сбрасывает счётчик идентификаторов.

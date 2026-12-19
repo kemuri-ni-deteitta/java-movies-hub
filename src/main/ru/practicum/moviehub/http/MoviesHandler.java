@@ -34,35 +34,38 @@ public class MoviesHandler extends BaseHttpHandler {
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        switch (exchange.getRequestMethod()) {
-            case "GET" -> handleGet(exchange);
-            case "POST" -> handlePost(exchange);
-            default -> {
-                exchange.getResponseHeaders().set("Allow", "GET, POST");
-                exchange.sendResponseHeaders(405, -1);
-                exchange.close();
-            }
-        }
-    }
-
-    private void handleGet(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
 
         if (path.equals("/movies")) {
-            sendJson(exchange, 200, gson.toJson(store.getAll()));
+            handleCollection(exchange);
             return;
         }
 
         if (path.matches("/movies/[^/]+")) {
-            String id = path.substring("/movies/".length());
-            handleGetById(exchange, id);
+            String rawId = path.substring("/movies/".length());
+            handleMovieById(exchange, rawId);
             return;
         }
 
         sendError(exchange, ApiErrorType.MOVIE_NOT_FOUND);
     }
 
-    private void handleGetById(HttpExchange exchange, String rawId) throws IOException {
+    private void handleCollection(HttpExchange exchange) throws IOException {
+        switch (exchange.getRequestMethod()) {
+            case "GET" -> sendJson(exchange, 200, gson.toJson(store.getAll()));
+            case "POST" -> handlePost(exchange);
+            default -> sendMethodNotAllowed(exchange, "GET, POST");
+        }
+    }
+
+    private void handleMovieById(HttpExchange exchange, String rawId) throws IOException {
+        String method = exchange.getRequestMethod();
+
+        if (!method.equals("GET") && !method.equals("DELETE")) {
+            sendMethodNotAllowed(exchange, "GET, DELETE");
+            return;
+        }
+
         int id;
 
         try {
@@ -72,6 +75,14 @@ public class MoviesHandler extends BaseHttpHandler {
             return;
         }
 
+        switch (method) {
+            case "GET" -> handleGetById(exchange, id);
+            case "DELETE" -> handleDeleteById(exchange, id);
+        }
+    }
+
+
+    private void handleGetById(HttpExchange exchange, int id) throws IOException {
         Optional<Movie> movie = store.getById(id);
 
         if (movie.isEmpty()) {
@@ -80,6 +91,15 @@ public class MoviesHandler extends BaseHttpHandler {
         }
 
         sendJson(exchange, 200, gson.toJson(movie.get()));
+    }
+
+    private void handleDeleteById(HttpExchange exchange, int id) throws IOException {
+        if (!store.deleteById(id)) {
+            sendError(exchange, ApiErrorType.MOVIE_NOT_FOUND);
+            return;
+        }
+
+        sendNoContent(exchange);
     }
 
     private void handlePost(HttpExchange exchange) throws IOException {

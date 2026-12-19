@@ -66,6 +66,20 @@ public abstract class BaseHttpHandler implements HttpHandler {
         sendJson(exchange, type.getStatus(), gson.toJson(error));
     }
 
+    /**
+     * Отправляет ответ о неподдерживаемом HTTP-методе
+     * с перечнем допустимых методов для запрошенного ресурса.
+     *
+     * @param exchange       текущий HTTP-обмен
+     * @param allowedMethods допустимые HTTP-методы
+     * @throws IOException при ошибке отправки ответа
+     */
+    protected void sendMethodNotAllowed(HttpExchange exchange, String allowedMethods) throws IOException {
+        exchange.getResponseHeaders().set("Allow", allowedMethods);
+        sendError(exchange, ApiErrorType.METHOD_NOT_ALLOWED);
+    }
+
+
     protected void sendError(HttpExchange exchange, ApiErrorType type) throws IOException {
         sendError(exchange, type, List.of());
     }
