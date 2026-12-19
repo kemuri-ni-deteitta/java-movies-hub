@@ -60,4 +60,20 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         assertEquals(createdMovie, movie);
     }
+
+    @Test
+    void getMovie_whenIdNotFound_returnsNotFound() throws Exception {
+        HttpResponse<String> response = sendGet("/movies/999");
+
+        assertErrorResponse(response, 404);
+    }
+
+    @Test
+    void getMovie_whenIdIsInvalid_returnsBadRequest() throws Exception {
+        HttpResponse<String> response = sendGet("/movies/abc");
+
+        assertErrorResponse(response, 400);
+    }
+    
+
 }

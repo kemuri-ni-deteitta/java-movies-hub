@@ -19,6 +19,7 @@ import java.util.List;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /**
  * Обрабатывает HTTP-запросы к коллекции фильмов.
@@ -34,7 +35,7 @@ public class MoviesHandler extends BaseHttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         switch (exchange.getRequestMethod()) {
-            case "GET" -> sendJson(exchange, 200, gson.toJson(store.getAll()));
+            case "GET" -> handleGet(exchange);
             case "POST" -> handlePost(exchange);
             default -> {
                 exchange.getResponseHeaders().set("Allow", "GET, POST");
@@ -42,6 +43,43 @@ public class MoviesHandler extends BaseHttpHandler {
                 exchange.close();
             }
         }
+    }
+
+    private void handleGet(HttpExchange exchange) throws IOException {
+        String path = exchange.getRequestURI().getPath();
+
+        if (path.equals("/movies")) {
+            sendJson(exchange, 200, gson.toJson(store.getAll()));
+            return;
+        }
+
+        if (path.matches("/movies/[^/]+")) {
+            String id = path.substring("/movies/".length());
+            handleGetById(exchange, id);
+            return;
+        }
+
+        sendError(exchange, ApiErrorType.MOVIE_NOT_FOUND);
+    }
+
+    private void handleGetById(HttpExchange exchange, String rawId) throws IOException {
+        int id;
+
+        try {
+            id = Integer.parseInt(rawId);
+        } catch (NumberFormatException e) {
+            sendError(exchange, ApiErrorType.INVALID_ID);
+            return;
+        }
+
+        Optional<Movie> movie = store.getById(id);
+
+        if (movie.isEmpty()) {
+            sendError(exchange, ApiErrorType.MOVIE_NOT_FOUND);
+            return;
+        }
+
+        sendJson(exchange, 200, gson.toJson(movie.get()));
     }
 
     private void handlePost(HttpExchange exchange) throws IOException {
