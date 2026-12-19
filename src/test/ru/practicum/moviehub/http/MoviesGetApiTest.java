@@ -111,4 +111,65 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
         assertErrorResponse(response, 400);
     }
 
+    @Test
+    void getMovies_whenYearIsEmpty_returnsBadRequest() throws Exception {
+        assertErrorResponse(sendGet("/movies?year="), 400);
+    }
+
+    @Test
+    void getMovies_whenYearHasNoValue_returnsBadRequest() throws Exception {
+        assertErrorResponse(sendGet("/movies?year"), 400);
+    }
+
+    @Test
+    void getMovies_whenYearIsRepeated_returnsBadRequest() throws Exception {
+        assertErrorResponse(
+                sendGet("/movies?year=2014&year=2010"), 400
+        );
+    }
+
+    @Test
+    void getMovies_whenYearIsFractional_returnsBadRequest() throws Exception {
+        assertErrorResponse(sendGet("/movies?year=2014.5"), 400);
+    }
+
+    @Test
+    void getMovies_whenYearExceedsIntegerRange_returnsBadRequest() throws Exception {
+        assertErrorResponse(sendGet("/movies?year=2147483648"), 400);
+    }
+
+    @Test
+    void getMovies_whenQueryParameterIsUnknown_returnsAllMovies() throws Exception {
+        JsonObject movie = postMovie("Интерстеллар", 2014);
+
+        HttpResponse<String> response = sendGet("/movies?limit=10");
+
+        assertEquals(200, response.statusCode());
+        assertJsonContentType(response);
+
+        JsonArray movies = JsonParser.parseString(response.body())
+                .getAsJsonArray();
+
+        assertEquals(1, movies.size());
+        assertTrue(movies.contains(movie));
+    }
+
+    @Test
+    void getMovies_whenQueryContainsEncodedSeparators_returnsFilteredMovies() throws Exception {
+        JsonObject movie = postMovie("Интерстеллар", 2014);
+        postMovie("Начало", 2010);
+
+        HttpResponse<String> response =
+                sendGet("/movies?note=hello%26year%3D2010&year=2014");
+
+        assertEquals(200, response.statusCode());
+        assertJsonContentType(response);
+
+        JsonArray movies = JsonParser.parseString(response.body())
+                .getAsJsonArray();
+
+        assertEquals(1, movies.size());
+        assertTrue(movies.contains(movie));
+    }
+
 }
