@@ -1,5 +1,9 @@
 package ru.practicum.moviehub.http;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
@@ -8,6 +12,8 @@ import ru.practicum.moviehub.store.MoviesStore;
 import ru.practicum.moviehub.api.ErrorResponse;
 import ru.practicum.moviehub.api.ApiErrorType;
 
+import java.io.StringReader;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.io.IOException;
@@ -39,33 +45,109 @@ public class MoviesHandler extends BaseHttpHandler {
     }
 
     private void handlePost(HttpExchange exchange) throws IOException {
-        String requestBody;
-
-        try (InputStream inputStream = exchange.getRequestBody()) {
-            requestBody = new String(
-                    inputStream.readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
+        if (!isJsonRequest(exchange)) {
+            sendError(exchange, ApiErrorType.UNSUPPORTED_MEDIA_TYPE);
+            return;
         }
 
-        JsonObject request = gson.fromJson(requestBody, JsonObject.class);
+        JsonObject request;
 
-        String title = request.get("title").getAsString();
-        int year = request.get("year").getAsInt();
-
-        List<String> errors = new ArrayList<>();
-
-        if (title.isBlank()) {
-            errors.add("Название не должно быть пустым");
+        try {
+            request = readJsonObject(exchange);
+        } catch (JsonSyntaxException e) {
+            sendError(exchange, ApiErrorType.INVALID_JSON);
+            return;
         }
+
+        List<String> errors = validateMovie(request);
 
         if (!errors.isEmpty()) {
             sendError(exchange, ApiErrorType.VALIDATION_ERROR, errors);
             return;
         }
 
+        String title = request.get("title").getAsString();
+        int year = request.get("year").getAsInt();
+
         Movie movie = store.add(title, year);
 
         sendJson(exchange, 201, gson.toJson(movie));
     }
+
+    private boolean isJsonRequest(HttpExchange exchange) {
+        String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+
+        return contentType != null && contentType.split(";", 2)[0].trim().equalsIgnoreCase("application/json");
+    }
+
+    private JsonObject readJsonObject(HttpExchange exchange) throws IOException {
+        String requestBody;
+
+        try (InputStream inputStream = exchange.getRequestBody()) {
+            requestBody = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        try (JsonReader reader = new JsonReader(new StringReader(requestBody))) {
+            reader.setLenient(false);
+
+            JsonElement element = gson.getAdapter(JsonElement.class).read(reader);
+
+            if (element == null || !element.isJsonObject() || reader.peek() != JsonToken.END_DOCUMENT) {
+                throw new JsonSyntaxException("Ожидается один JSON-объект");
+            }
+
+            return element.getAsJsonObject();
+
+        } catch (IOException | IllegalStateException e) {
+            throw new JsonSyntaxException("Некорректный JSON", e);
+        }
+    }
+
+    private void validateTitle(JsonElement title, List<String> errors) {
+        if (title == null || !title.isJsonPrimitive() || !title.getAsJsonPrimitive().isString()) {
+            errors.add("Название должно быть строкой");
+            return;
+        }
+
+        String value = title.getAsString();
+
+        if (value.isBlank()) {
+            errors.add("Название не должно быть пустым");
+        } else if (value.length() > 100) {
+            errors.add("Название не должно превышать 100 символов");
+        }
+    }
+
+    private void validateYear(JsonElement value, List<String> errors) {
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+            errors.add("Год выпуска должен быть числом");
+            return;
+        }
+
+        int year;
+
+        try {
+            year = value.getAsBigDecimal().intValueExact();
+        } catch (ArithmeticException | NumberFormatException e) {
+            errors.add("Год выпуска должен быть целым числом");
+            return;
+        }
+
+        int maxYear = Year.now().getValue() + 1;
+
+        if (year < 1888 || year > maxYear) {
+            errors.add("Год выпуска должен быть между 1888 и " + maxYear);
+        }
+    }
+
+    private List<String> validateMovie(JsonObject request) {
+        List<String> errors = new ArrayList<>();
+
+        validateTitle(request.get("title"), errors);
+        validateYear(request.get("year"), errors);
+
+        return errors;
+    }
+
+
 }
