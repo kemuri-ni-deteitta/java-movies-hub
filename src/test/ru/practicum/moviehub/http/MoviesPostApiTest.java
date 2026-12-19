@@ -21,12 +21,9 @@ public class MoviesPostApiTest extends BaseMoviesApiTest {
     void postMovies_whenValidMovie_returnsCreatedMovie() throws Exception {
         JsonObject movie = postMovie("Интерстеллар", 2014);
 
-        assertNotNull(movie.get("id"),
-                "Созданный фильм должен содержать ID");
+        assertNotNull(movie.get("id"), "Созданный фильм должен содержать ID");
 
-        assertTrue(movie.get("id").isJsonPrimitive()
-                        && movie.get("id").getAsJsonPrimitive().isNumber(),
-                "ID фильма должен быть числом");
+        assertTrue(movie.get("id").isJsonPrimitive() && movie.get("id").getAsJsonPrimitive().isNumber(), "ID фильма должен быть числом");
 
         assertEquals("Интерстеллар", movie.get("title").getAsString());
         assertEquals(2014, movie.get("year").getAsInt());
@@ -56,12 +53,9 @@ public class MoviesPostApiTest extends BaseMoviesApiTest {
 
     @Test
     void postMovies_whenContentTypeIsInvalid_returnsUnsupportedMediaType() throws Exception {
-        HttpResponse<String> response = sendPost(
-                """
+        HttpResponse<String> response = sendPost("""
                 {"title":"Интерстеллар","year":2014}
-                """,
-                "text/plain"
-        );
+                """, "text/plain");
 
         assertErrorResponse(response, 415);
         assertStoreEmpty();
@@ -69,13 +63,83 @@ public class MoviesPostApiTest extends BaseMoviesApiTest {
 
     @Test
     void postMovies_whenJsonIsInvalid_returnsBadRequest() throws Exception {
-        HttpResponse<String> response = sendPost(
-                "{\"title\":\"Интерстеллар\"",
-                "application/json"
-        );
+        HttpResponse<String> response = sendPost("{\"title\":\"Интерстеллар\"", "application/json");
 
         assertErrorResponse(response, 400);
         assertStoreEmpty();
+    }
+
+    @Test
+    void postMovies_whenMinimumValuesAreUsed_returnsCreatedMovie() throws Exception {
+        JsonObject movie = postMovie("A", 1888);
+
+        assertEquals("A", movie.get("title").getAsString());
+        assertEquals(1888, movie.get("year").getAsInt());
+    }
+
+    @Test
+    void postMovies_whenMaximumValuesAreUsed_returnsCreatedMovie() throws Exception {
+        String title = "A".repeat(100);
+        int year = Year.now().getValue() + 1;
+
+        JsonObject movie = postMovie(title, year);
+
+        assertEquals(title, movie.get("title").getAsString());
+        assertEquals(year, movie.get("year").getAsInt());
+    }
+
+    @Test
+    void postMovies_whenTitleIsBlank_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPostMovie("   ", 2014));
+    }
+
+    @Test
+    void postMovies_whenTitleIsMissing_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"year":2014}
+                """, "application/json"));
+    }
+
+    @Test
+    void postMovies_whenTitleIsNumber_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"title":123,"year":2014}
+                """, "application/json"));
+    }
+
+    @Test
+    void postMovies_whenTitleIsNull_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"title":null,"year":2014}
+                """, "application/json"));
+    }
+
+    @Test
+    void postMovies_whenYearIsMissing_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"title":"Интерстеллар"}
+                """, "application/json"));
+    }
+
+    @Test
+    void postMovies_whenYearIsString_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"title":"Интерстеллар","year":"2014"}
+                """, "application/json"));
+    }
+
+    @Test
+    void postMovies_whenYearIsFractional_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"title":"Интерстеллар","year":2014.5}
+                """, "application/json"));
+    }
+
+    @Test
+    void postMovies_whenYearIsNull_returnsUnprocessableEntity() throws Exception {
+        assertValidationError(sendPost("""
+                {"title":"Интерстеллар","year":null}
+                """, "application/json"));
     }
 
     private void assertValidationError(HttpResponse<String> response) {
