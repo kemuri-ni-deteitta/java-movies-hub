@@ -2,7 +2,6 @@ package ru.practicum.moviehub.http;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import java.net.http.HttpResponse;
@@ -19,10 +18,9 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
     void getMovies_whenEmpty_returnsEmptyArray() throws Exception {
         HttpResponse<String> response = sendGetMovies();
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
+        JsonArray movies = assertJsonResponse(response, 200).getAsJsonArray();
 
-        assertEquals("[]", response.body().trim(), "При пустом хранилище ожидается пустой JSON-массив");
+        assertEquals(0, movies.size(), "При пустом хранилище ожидается пустой JSON-массив");
     }
 
     @Test
@@ -32,11 +30,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         HttpResponse<String> response = sendGetMovies();
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
-
-        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
-
+        JsonArray movies = assertJsonResponse(response, 200).getAsJsonArray();
         assertEquals(2, movies.size());
         assertTrue(movies.contains(firstMovie));
         assertTrue(movies.contains(secondMovie));
@@ -50,10 +44,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         HttpResponse<String> response = sendGet("/movies/" + id);
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
-
-        JsonObject movie = JsonParser.parseString(response.body()).getAsJsonObject();
+        JsonObject movie = assertJsonResponse(response, 200).getAsJsonObject();
 
         assertEquals(createdMovie, movie);
     }
@@ -80,11 +71,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         HttpResponse<String> response = sendGet("/movies?year=2014");
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
-
-        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
-
+        JsonArray movies = assertJsonResponse(response, 200).getAsJsonArray();
         assertEquals(2, movies.size());
         assertTrue(movies.contains(firstMovie));
         assertTrue(movies.contains(secondMovie));
@@ -96,11 +83,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         HttpResponse<String> response = sendGet("/movies?year=2010");
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
-
-        JsonArray movies = JsonParser.parseString(response.body()).getAsJsonArray();
-
+        JsonArray movies = assertJsonResponse(response, 200).getAsJsonArray();
         assertEquals(0, movies.size());
     }
 
@@ -123,9 +106,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
     @Test
     void getMovies_whenYearIsRepeated_returnsBadRequest() throws Exception {
-        assertErrorResponse(
-                sendGet("/movies?year=2014&year=2010"), 400
-        );
+        assertErrorResponse(sendGet("/movies?year=2014&year=2010"), 400);
     }
 
     @Test
@@ -144,12 +125,7 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
 
         HttpResponse<String> response = sendGet("/movies?limit=10");
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
-
-        JsonArray movies = JsonParser.parseString(response.body())
-                .getAsJsonArray();
-
+        JsonArray movies = assertJsonResponse(response, 200).getAsJsonArray();
         assertEquals(1, movies.size());
         assertTrue(movies.contains(movie));
     }
@@ -159,15 +135,9 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
         JsonObject movie = postMovie("Интерстеллар", 2014);
         postMovie("Начало", 2010);
 
-        HttpResponse<String> response =
-                sendGet("/movies?note=hello%26year%3D2010&year=2014");
+        HttpResponse<String> response = sendGet("/movies?note=hello%26year%3D2010&year=2014");
 
-        assertEquals(200, response.statusCode());
-        assertJsonContentType(response);
-
-        JsonArray movies = JsonParser.parseString(response.body())
-                .getAsJsonArray();
-
+        JsonArray movies = assertJsonResponse(response, 200).getAsJsonArray();
         assertEquals(1, movies.size());
         assertTrue(movies.contains(movie));
     }

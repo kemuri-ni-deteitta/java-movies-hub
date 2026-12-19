@@ -2,6 +2,7 @@ package ru.practicum.moviehub.http;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonElement;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -97,21 +98,30 @@ public abstract class BaseMoviesApiTest {
     protected JsonObject postMovie(String title, int year) throws Exception {
         HttpResponse<String> response = sendPostMovie(title, year);
 
-        assertEquals(201, response.statusCode());
-        assertJsonContentType(response);
-
-        return JsonParser.parseString(response.body()).getAsJsonObject();
+        return assertJsonResponse(response, 201).getAsJsonObject();
     }
 
     protected void assertJsonContentType(HttpResponse<String> response) {
         assertEquals(CT_JSON, response.headers().firstValue("Content-Type").orElse(""));
     }
 
-    protected JsonObject assertErrorResponse(HttpResponse<String> response, int expectedStatus) {
+    /**
+     * Проверяет HTTP-статус и тип содержимого ответа,
+     * после чего преобразует его тело в JSON.
+     *
+     * @param response       полученный HTTP-ответ
+     * @param expectedStatus ожидаемый HTTP-статус
+     * @return JSON-представление тела ответа
+     */
+    protected JsonElement assertJsonResponse(HttpResponse<String> response, int expectedStatus) {
         assertEquals(expectedStatus, response.statusCode());
         assertJsonContentType(response);
 
-        JsonObject error = JsonParser.parseString(response.body()).getAsJsonObject();
+        return JsonParser.parseString(response.body());
+    }
+
+    protected JsonObject assertErrorResponse(HttpResponse<String> response, int expectedStatus) {
+        JsonObject error = assertJsonResponse(response, expectedStatus).getAsJsonObject();
 
         assertNotNull(error.get("error"));
 
