@@ -24,21 +24,21 @@ public class MoviesDeleteApiTest extends BaseMoviesApiTest {
         assertJsonContentType(response);
         assertTrue(response.body().isEmpty());
 
-        assertErrorResponse(sendGet("/movies/" + id), 404);
+        assertErrorResponse(sendGet("/movies/" + id), 404, "Фильм не найден");
     }
 
     @Test
     void deleteMovie_whenIdNotFound_returnsNotFound() throws Exception {
         HttpResponse<String> response = sendDelete("/movies/999");
 
-        assertErrorResponse(response, 404);
+        assertErrorResponse(response, 404, "Фильм не найден");
     }
 
     @Test
     void deleteMovie_whenIdIsInvalid_returnsBadRequest() throws Exception {
         HttpResponse<String> response = sendDelete("/movies/abc");
 
-        assertErrorResponse(response, 400);
+        assertErrorResponse(response, 400, "Некорректный ID");
     }
 
 }

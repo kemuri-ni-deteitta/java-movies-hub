@@ -120,10 +120,15 @@ public abstract class BaseMoviesApiTest {
         return JsonParser.parseString(response.body());
     }
 
-    protected JsonObject assertErrorResponse(HttpResponse<String> response, int expectedStatus) {
+    protected JsonObject assertErrorResponse(HttpResponse<String> response, int expectedStatus, String expectedMessage) {
         JsonObject error = assertJsonResponse(response, expectedStatus).getAsJsonObject();
 
-        assertNotNull(error.get("error"));
+        JsonElement message = error.get("error");
+
+        assertNotNull(message);
+        assertTrue(message.isJsonPrimitive() && message.getAsJsonPrimitive().isString());
+
+        assertEquals(expectedMessage, message.getAsString());
 
         return error;
     }

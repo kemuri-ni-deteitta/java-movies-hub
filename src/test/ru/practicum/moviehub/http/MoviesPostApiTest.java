@@ -1,5 +1,7 @@
 package ru.practicum.moviehub.http;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
@@ -57,7 +59,7 @@ public class MoviesPostApiTest extends BaseMoviesApiTest {
                 {"title":"Интерстеллар","year":2014}
                 """, "text/plain");
 
-        assertErrorResponse(response, 415);
+        assertErrorResponse(response, 415, "Неподдерживаемый тип содержимого");
         assertStoreEmpty();
     }
 
@@ -65,7 +67,7 @@ public class MoviesPostApiTest extends BaseMoviesApiTest {
     void postMovies_whenJsonIsInvalid_returnsBadRequest() throws Exception {
         HttpResponse<String> response = sendPost("{\"title\":\"Интерстеллар\"", "application/json");
 
-        assertErrorResponse(response, 400);
+        assertErrorResponse(response, 400, "Некорректный JSON");
         assertStoreEmpty();
     }
 
@@ -142,13 +144,37 @@ public class MoviesPostApiTest extends BaseMoviesApiTest {
                 """, "application/json"));
     }
 
-    private void assertValidationError(HttpResponse<String> response) {
-        JsonObject error = assertErrorResponse(response, 422);
+    @Test
+    void postMovies_whenMultipleFieldsAreInvalid_returnsAllErrors() throws Exception {
+        HttpResponse<String> response = sendPost("""
+                {"title":"","year":"2014"}
+                """, "application/json");
+
+        JsonArray details = assertValidationError(response);
+
+        assertEquals(2, details.size());
+
+        assertTrue(details.contains(new JsonPrimitive("Название не должно быть пустым")));
+
+        assertTrue(details.contains(new JsonPrimitive("Год выпуска должен быть числом")));
+    }
+
+    private JsonArray assertValidationError(HttpResponse<String> response) {
+        JsonObject error = assertErrorResponse(response, 422, "Ошибка валидации");
 
         JsonArray details = error.getAsJsonArray("details");
 
         assertNotNull(details);
         assertTrue(details.size() > 0);
+
+        for (JsonElement detail : details) {
+            assertTrue(detail.isJsonPrimitive() && detail.getAsJsonPrimitive().isString());
+
+            assertTrue(!detail.getAsString().isBlank());
+        }
+
         assertStoreEmpty();
+
+        return details;
     }
 }

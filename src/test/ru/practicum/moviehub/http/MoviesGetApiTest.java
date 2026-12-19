@@ -53,14 +53,14 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
     void getMovie_whenIdNotFound_returnsNotFound() throws Exception {
         HttpResponse<String> response = sendGet("/movies/999");
 
-        assertErrorResponse(response, 404);
+        assertErrorResponse(response, 404, "Фильм не найден");
     }
 
     @Test
     void getMovie_whenIdIsInvalid_returnsBadRequest() throws Exception {
         HttpResponse<String> response = sendGet("/movies/abc");
 
-        assertErrorResponse(response, 400);
+        assertErrorResponse(response, 400, "Некорректный ID");
     }
 
     @Test
@@ -91,32 +91,32 @@ public class MoviesGetApiTest extends BaseMoviesApiTest {
     void getMovies_whenYearIsInvalid_returnsBadRequest() throws Exception {
         HttpResponse<String> response = sendGet("/movies?year=abc");
 
-        assertErrorResponse(response, 400);
+        assertErrorResponse(response, 400, "Некорректный параметр year");
     }
 
     @Test
     void getMovies_whenYearIsEmpty_returnsBadRequest() throws Exception {
-        assertErrorResponse(sendGet("/movies?year="), 400);
+        assertErrorResponse(sendGet("/movies?year="), 400, "Некорректный параметр year");
     }
 
     @Test
     void getMovies_whenYearHasNoValue_returnsBadRequest() throws Exception {
-        assertErrorResponse(sendGet("/movies?year"), 400);
+        assertErrorResponse(sendGet("/movies?year"), 400, "Некорректный параметр year");
     }
 
     @Test
     void getMovies_whenYearIsRepeated_returnsBadRequest() throws Exception {
-        assertErrorResponse(sendGet("/movies?year=2014&year=2010"), 400);
+        assertErrorResponse(sendGet("/movies?year=2014&year=2010"), 400, "Некорректный параметр year");
     }
 
     @Test
     void getMovies_whenYearIsFractional_returnsBadRequest() throws Exception {
-        assertErrorResponse(sendGet("/movies?year=2014.5"), 400);
+        assertErrorResponse(sendGet("/movies?year=2014.5"), 400, "Некорректный параметр year");
     }
 
     @Test
     void getMovies_whenYearExceedsIntegerRange_returnsBadRequest() throws Exception {
-        assertErrorResponse(sendGet("/movies?year=2147483648"), 400);
+        assertErrorResponse(sendGet("/movies?year=2147483648"), 400, "Некорректный параметр year");
     }
 
     @Test
