@@ -33,4 +33,43 @@ public class MoviesRoutingApiTest extends BaseMoviesApiTest {
         assertEquals("GET, DELETE", response.headers().firstValue("Allow").orElse(""));
     }
 
+    @Test
+    void getMovies_whenPathHasTrailingSlash_returnsNotFound() throws Exception {
+        assertErrorResponse(sendGet("/movies/"), 404);
+    }
+
+    @Test
+    void getMovies_whenPathHasInvalidPrefix_returnsNotFound() throws Exception {
+        assertErrorResponse(sendGet("/movies-extra"), 404);
+    }
+
+    @Test
+    void getMovie_whenPathHasExtraSegment_returnsNotFound() throws Exception {
+        JsonObject movie = postMovie("Интерстеллар", 2014);
+        int id = movie.get("id").getAsInt();
+
+        HttpResponse<String> response = sendGet("/movies/" + id + "/extra");
+
+        assertErrorResponse(response, 404);
+    }
+
+    @Test
+    void deleteMovie_whenPathHasExtraSegment_preservesMovie() throws Exception {
+        JsonObject movie = postMovie("Интерстеллар", 2014);
+        int id = movie.get("id").getAsInt();
+
+        HttpResponse<String> response = sendDelete("/movies/" + id + "/extra");
+
+        assertErrorResponse(response, 404);
+
+        HttpResponse<String> getResponse = sendGet("/movies/" + id);
+
+        assertEquals(200, getResponse.statusCode());
+    }
+
+    @Test
+    void getMovie_whenIdExceedsIntegerRange_returnsBadRequest() throws Exception {
+        assertErrorResponse(sendGet("/movies/2147483648"), 400);
+    }
+
 }
